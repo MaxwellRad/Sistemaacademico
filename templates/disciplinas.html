@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Disciplinas{% endblock %}
+
+{% block content %}
+<section class="page-title">
+  <div>
+    <p class="eyebrow">Cadastro</p>
+    <h1>Disciplinas</h1>
+  </div>
+</section>
+
+<section class="grid">
+  <form class="panel form-panel" method="post">
+    <h2>Nova disciplina</h2>
+    <label>Nome<input name="nome" required></label>
+    <label>Codigo<input name="codigo" required></label>
+    <label>Carga horaria<input name="carga_horaria" type="number" min="1" required></label>
+    <label>
+      Professor
+      <select name="professor_id">
+        <option value="">Sem professor</option>
+        {% for professor in professores %}
+          <option value="{{ professor.id }}">{{ professor.nome }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Cadastrar disciplina</button>
+  </form>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Disciplinas cadastradas</h2>
+    </div>
+    <label class="search-field">
+      Pesquisar disciplina
+      <input
+        id="pesquisa-disciplinas"
+        type="search"
+        placeholder="Digite codigo, nome ou professor"
+        autocomplete="off"
+      >
+    </label>
+    <form id="excluir-disciplinas-form" method="post" action="{{ url_for('excluir_disciplinas_selecionadas') }}" onsubmit="return confirm('Deseja excluir as disciplinas selecionadas? As matriculas vinculadas tambem serao removidas.');"></form>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="select-column">
+              <input id="selecionar-todas-disciplinas" type="checkbox" aria-label="Selecionar todas as disciplinas">
+            </th>
+            <th>Codigo</th>
+            <th>Nome</th>
+            <th>Professor</th>
+            <th>Carga</th>
+            <th>Alunos</th>
+            <th class="actions-column"></th>
+          </tr>
+        </thead>
+        <tbody id="lista-disciplinas">
+          {% for disciplina in disciplinas %}
+            <tr>
+              <td class="select-column">
+                <input class="disciplina-checkbox" type="checkbox" name="disciplina_ids" value="{{ disciplina.id }}" form="excluir-disciplinas-form" aria-label="Selecionar {{ disciplina.nome }}">
+              </td>
+              <td>{{ disciplina.codigo }}</td>
+              <td>{{ disciplina.nome }}</td>
+              <td>{{ disciplina.professor }}</td>
+              <td>{{ disciplina.carga_horaria }}h</td>
+              <td>{{ disciplina.total_alunos }}</td>
+              <td class="actions-column">
+                <div class="row-actions">
+                  <a class="ghost-link" href="{{ url_for('editar_disciplina', disciplina_id=disciplina.id) }}">Editar</a>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="empty">Nenhuma disciplina cadastrada.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="bulk-actions" id="acoes-disciplinas-selecionadas" hidden>
+      <button class="ghost" id="excluir-disciplinas-selecionadas" type="submit" form="excluir-disciplinas-form" disabled>Excluir selecionadas</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const pesquisaDisciplinas = document.querySelector("#pesquisa-disciplinas");
+  const linhasDisciplinas = document.querySelectorAll("#lista-disciplinas tr");
+  const selecionarTodasDisciplinas = document.querySelector("#selecionar-todas-disciplinas");
+  const checkboxesDisciplinas = document.querySelectorAll(".disciplina-checkbox");
+  const acoesDisciplinasSelecionadas = document.querySelector("#acoes-disciplinas-selecionadas");
+  const excluirDisciplinasSelecionadas = document.querySelector("#excluir-disciplinas-selecionadas");
+
+  function atualizarBotaoExclusaoDisciplinas() {
+    const selecionadas = Array.from(checkboxesDisciplinas).filter((checkbox) => checkbox.checked);
+    excluirDisciplinasSelecionadas.disabled = selecionadas.length === 0;
+    acoesDisciplinasSelecionadas.hidden = selecionadas.length === 0;
+  }
+
+  pesquisaDisciplinas.addEventListener("input", () => {
+    const termo = pesquisaDisciplinas.value.trim().toLowerCase();
+
+    linhasDisciplinas.forEach((linha) => {
+      const conteudo = linha.textContent.toLowerCase();
+      linha.hidden = termo && !conteudo.includes(termo);
+    });
+  });
+
+  selecionarTodasDisciplinas.addEventListener("change", () => {
+    checkboxesDisciplinas.forEach((checkbox) => {
+      const linha = checkbox.closest("tr");
+      if (!linha.hidden) {
+        checkbox.checked = selecionarTodasDisciplinas.checked;
+      }
+    });
+    atualizarBotaoExclusaoDisciplinas();
+  });
+
+  checkboxesDisciplinas.forEach((checkbox) => {
+    checkbox.addEventListener("change", atualizarBotaoExclusaoDisciplinas);
+  });
+</script>
+{% endblock %}

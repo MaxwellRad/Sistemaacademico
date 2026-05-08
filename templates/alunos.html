@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Alunos{% endblock %}
+
+{% block content %}
+<section class="page-title">
+  <div>
+    <p class="eyebrow">Cadastro</p>
+    <h1>Alunos</h1>
+  </div>
+</section>
+
+<section class="grid">
+  <form class="panel form-panel" method="post">
+    <h2>Novo aluno</h2>
+    <label>Nome<input name="nome" required></label>
+    <label>CPF<input name="cpf" required></label>
+    <label>Matricula<input name="matricula" required></label>
+    <label>Curso<input name="curso" required></label>
+    <button type="submit">Cadastrar aluno</button>
+  </form>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Alunos cadastrados</h2>
+    </div>
+    <label class="search-field">
+      Pesquisar aluno
+      <input
+        id="pesquisa-alunos"
+        type="search"
+        placeholder="Digite nome, matricula, curso ou disciplina"
+        autocomplete="off"
+      >
+    </label>
+    <form id="excluir-alunos-form" method="post" action="{{ url_for('excluir_alunos_selecionados') }}" onsubmit="return confirm('Deseja excluir os alunos selecionados? As matriculas vinculadas tambem serao removidas.');"></form>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="select-column">
+              <input id="selecionar-todos-alunos" type="checkbox" aria-label="Selecionar todos os alunos">
+            </th>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>Matricula</th>
+            <th>Curso</th>
+            <th>Disciplinas</th>
+            <th class="actions-column"></th>
+          </tr>
+        </thead>
+        <tbody id="lista-alunos">
+          {% for aluno in alunos %}
+            <tr>
+              <td class="select-column">
+                <input class="aluno-checkbox" type="checkbox" name="aluno_ids" value="{{ aluno.id }}" form="excluir-alunos-form" aria-label="Selecionar {{ aluno.nome }}">
+              </td>
+              <td>{{ aluno.nome }}</td>
+              <td>{{ aluno.cpf }}</td>
+              <td>{{ aluno.matricula }}</td>
+              <td>{{ aluno.curso }}</td>
+              <td>{{ aluno.disciplinas or 'Nenhuma disciplina matriculada.' }}</td>
+              <td class="actions-column">
+                <div class="row-actions">
+                  <a class="ghost-link" href="{{ url_for('editar_aluno', aluno_id=aluno.id) }}">Editar</a>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="empty">Nenhum aluno cadastrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="bulk-actions" id="acoes-selecionados" hidden>
+      <button class="ghost" id="excluir-selecionados" type="submit" form="excluir-alunos-form" disabled>Excluir selecionados</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const pesquisaAlunos = document.querySelector("#pesquisa-alunos");
+  const linhasAlunos = document.querySelectorAll("#lista-alunos tr");
+  const selecionarTodosAlunos = document.querySelector("#selecionar-todos-alunos");
+  const checkboxesAlunos = document.querySelectorAll(".aluno-checkbox");
+  const acoesSelecionados = document.querySelector("#acoes-selecionados");
+  const excluirSelecionados = document.querySelector("#excluir-selecionados");
+
+  function atualizarBotaoExclusao() {
+    const selecionados = Array.from(checkboxesAlunos).filter((checkbox) => checkbox.checked);
+    excluirSelecionados.disabled = selecionados.length === 0;
+    acoesSelecionados.hidden = selecionados.length === 0;
+  }
+
+  pesquisaAlunos.addEventListener("input", () => {
+    const termo = pesquisaAlunos.value.trim().toLowerCase();
+
+    linhasAlunos.forEach((linha) => {
+      const conteudo = linha.textContent.toLowerCase();
+      linha.hidden = termo && !conteudo.includes(termo);
+    });
+  });
+
+  selecionarTodosAlunos.addEventListener("change", () => {
+    checkboxesAlunos.forEach((checkbox) => {
+      const linha = checkbox.closest("tr");
+      if (!linha.hidden) {
+        checkbox.checked = selecionarTodosAlunos.checked;
+      }
+    });
+    atualizarBotaoExclusao();
+  });
+
+  checkboxesAlunos.forEach((checkbox) => {
+    checkbox.addEventListener("change", atualizarBotaoExclusao);
+  });
+</script>
+{% endblock %}

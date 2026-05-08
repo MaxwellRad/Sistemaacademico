@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Professores{% endblock %}
+
+{% block content %}
+<section class="page-title">
+  <div>
+    <p class="eyebrow">Cadastro</p>
+    <h1>Professores</h1>
+  </div>
+</section>
+
+<section class="grid">
+  <form class="panel form-panel" method="post">
+    <h2>Novo professor</h2>
+    <label>Nome<input name="nome" required></label>
+    <label>CPF<input name="cpf" required></label>
+    <label>Registro<input name="registro" required></label>
+    <label>Area<input name="area" required></label>
+    <button type="submit">Cadastrar professor</button>
+  </form>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Professores cadastrados</h2>
+    </div>
+    <label class="search-field">
+      Pesquisar professor
+      <input
+        id="pesquisa-professores"
+        type="search"
+        placeholder="Digite nome, registro, area ou disciplina"
+        autocomplete="off"
+      >
+    </label>
+    <form id="excluir-professores-form" method="post" action="{{ url_for('excluir_professores_selecionados') }}" onsubmit="return confirm('Deseja excluir os professores selecionados? As disciplinas vinculadas ficarao sem professor.');"></form>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="select-column">
+              <input id="selecionar-todos-professores" type="checkbox" aria-label="Selecionar todos os professores">
+            </th>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>Registro</th>
+            <th>Area</th>
+            <th>Disciplinas</th>
+            <th class="actions-column"></th>
+          </tr>
+        </thead>
+        <tbody id="lista-professores">
+          {% for professor in professores %}
+            <tr>
+              <td class="select-column">
+                <input class="professor-checkbox" type="checkbox" name="professor_ids" value="{{ professor.id }}" form="excluir-professores-form" aria-label="Selecionar {{ professor.nome }}">
+              </td>
+              <td>{{ professor.nome }}</td>
+              <td>{{ professor.cpf }}</td>
+              <td>{{ professor.registro }}</td>
+              <td>{{ professor.area }}</td>
+              <td>{{ professor.disciplinas or 'Nenhuma disciplina atribuida.' }}</td>
+              <td class="actions-column">
+                <div class="row-actions">
+                  <a class="ghost-link" href="{{ url_for('editar_professor', professor_id=professor.id) }}">Editar</a>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="empty">Nenhum professor cadastrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="bulk-actions" id="acoes-professores-selecionados" hidden>
+      <button class="ghost" id="excluir-professores-selecionados" type="submit" form="excluir-professores-form" disabled>Excluir selecionados</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const pesquisaProfessores = document.querySelector("#pesquisa-professores");
+  const linhasProfessores = document.querySelectorAll("#lista-professores tr");
+  const selecionarTodosProfessores = document.querySelector("#selecionar-todos-professores");
+  const checkboxesProfessores = document.querySelectorAll(".professor-checkbox");
+  const acoesProfessoresSelecionados = document.querySelector("#acoes-professores-selecionados");
+  const excluirProfessoresSelecionados = document.querySelector("#excluir-professores-selecionados");
+
+  function atualizarBotaoExclusaoProfessores() {
+    const selecionados = Array.from(checkboxesProfessores).filter((checkbox) => checkbox.checked);
+    excluirProfessoresSelecionados.disabled = selecionados.length === 0;
+    acoesProfessoresSelecionados.hidden = selecionados.length === 0;
+  }
+
+  pesquisaProfessores.addEventListener("input", () => {
+    const termo = pesquisaProfessores.value.trim().toLowerCase();
+
+    linhasProfessores.forEach((linha) => {
+      const conteudo = linha.textContent.toLowerCase();
+      linha.hidden = termo && !conteudo.includes(termo);
+    });
+  });
+
+  selecionarTodosProfessores.addEventListener("change", () => {
+    checkboxesProfessores.forEach((checkbox) => {
+      const linha = checkbox.closest("tr");
+      if (!linha.hidden) {
+        checkbox.checked = selecionarTodosProfessores.checked;
+      }
+    });
+    atualizarBotaoExclusaoProfessores();
+  });
+
+  checkboxesProfessores.forEach((checkbox) => {
+    checkbox.addEventListener("change", atualizarBotaoExclusaoProfessores);
+  });
+</script>
+{% endblock %}
